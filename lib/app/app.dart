@@ -3,7 +3,11 @@ import 'package:provider/provider.dart';
 import '../core/constants/app_constants.dart';
 import '../core/storage/session_storage.dart';
 import '../providers/auth_provider.dart';
+import '../providers/pos_provider.dart';
+import '../providers/product_provider.dart';
 import '../services/auth_service.dart';
+import '../services/product_service.dart';
+import '../services/transaction_service.dart';
 import 'routes.dart';
 import 'theme.dart';
 
@@ -18,6 +22,15 @@ class StockAjaApp extends StatelessWidget {
           create: (_) => AuthProvider(
             authService: AuthService(),
             sessionStorage: SessionStorage(),
+          ),
+        ),
+        ChangeNotifierProvider<ProductProvider>(
+          create: (_) => ProductProvider(productService: ProductService()),
+        ),
+        ChangeNotifierProvider<PosProvider>(
+          create: (context) => PosProvider(
+            productProvider: context.read<ProductProvider>(),
+            transactionService: TransactionService(),
           ),
         ),
       ],
