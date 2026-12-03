@@ -6,8 +6,14 @@ import '../../models/restock_request_model.dart';
 class RestockStatusCard extends StatelessWidget {
   final RestockRequestModel request;
   final VoidCallback? onReceive;
+  final Widget? footer;
 
-  const RestockStatusCard({super.key, required this.request, this.onReceive});
+  const RestockStatusCard({
+    super.key,
+    required this.request,
+    this.onReceive,
+    this.footer,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -97,6 +103,10 @@ class RestockStatusCard extends StatelessWidget {
                 icon: const Icon(Icons.move_to_inbox),
                 label: const Text('Catat Penerimaan'),
               ),
+            ],
+            if (footer != null) ...[
+              const SizedBox(height: 12),
+              footer!,
             ],
           ],
         ),

@@ -8,6 +8,12 @@ class AuthException implements Exception {
   const AuthException(this.message);
 }
 
+class StaffException implements Exception {
+  final String message;
+
+  const StaffException(this.message);
+}
+
 class AuthResult {
   final String token;
   final UserModel user;
@@ -37,8 +43,8 @@ class _MockAccount {
 class AuthService {
   static const String _tokenPrefix = 'mock-token-';
 
-  static const List<_MockAccount> _accounts = [
-    _MockAccount(
+  final List<_MockAccount> _accounts = [
+    const _MockAccount(
       user: UserModel(
         id: 'u-001',
         name: 'Budi Santoso',
@@ -48,7 +54,7 @@ class AuthService {
       ),
       password: 'kasir123',
     ),
-    _MockAccount(
+    const _MockAccount(
       user: UserModel(
         id: 'u-002',
         name: 'Siti Rahma',
@@ -58,7 +64,7 @@ class AuthService {
       ),
       password: 'gudang123',
     ),
-    _MockAccount(
+    const _MockAccount(
       user: UserModel(
         id: 'u-003',
         name: 'Andi Pratama',
@@ -82,12 +88,14 @@ class AuthService {
     for (final account in _accounts) {
       final matchIdentity = account.user.email.toLowerCase() == key ||
           account.user.username.toLowerCase() == key;
-      if (matchIdentity && account.password == password) {
-        return AuthResult(
-          token: '$_tokenPrefix${account.user.id}',
-          user: account.user,
-        );
+      if (!matchIdentity || account.password != password) continue;
+      if (!account.user.isActive) {
+        throw const AuthException('Akun dinonaktifkan. Hubungi Manager');
       }
+      return AuthResult(
+        token: '$_tokenPrefix${account.user.id}',
+        user: account.user,
+      );
     }
     throw const AuthException('Email/username atau password salah');
   }
@@ -97,8 +105,56 @@ class AuthService {
     if (!token.startsWith(_tokenPrefix)) return null;
     final id = token.substring(_tokenPrefix.length);
     for (final account in _accounts) {
-      if (account.user.id == id) return account.user;
+      if (account.user.id == id) {
+        return account.user.isActive ? account.user : null;
+      }
     }
     return null;
+  }
+
+  Future<List<UserModel>> fetchStaff() async {
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    return List<UserModel>.unmodifiable(_accounts.map((account) => account.user));
+  }
+
+  Future<UserModel> createStaff({
+    required String name,
+    required String username,
+    required String email,
+    required String password,
+    required UserRole role,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    final usernameKey = username.trim().toLowerCase();
+    final emailKey = email.trim().toLowerCase();
+    for (final account in _accounts) {
+      if (account.user.username.toLowerCase() == usernameKey) {
+        throw const StaffException('Username sudah digunakan');
+      }
+      if (account.user.email.toLowerCase() == emailKey) {
+        throw const StaffException('Email sudah terdaftar');
+      }
+    }
+    final user = UserModel(
+      id: 'u-${(_accounts.length + 1).toString().padLeft(3, '0')}',
+      name: name.trim(),
+      username: usernameKey,
+      email: emailKey,
+      role: role,
+    );
+    _accounts.add(_MockAccount(user: user, password: password));
+    return user;
+  }
+
+  Future<UserModel> setStaffActive(String id, bool active) async {
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    final index = _accounts.indexWhere((account) => account.user.id == id);
+    if (index == -1) {
+      throw const StaffException('Akun tidak ditemukan');
+    }
+    final current = _accounts[index];
+    final updated = current.user.copyWith(isActive: active);
+    _accounts[index] = _MockAccount(user: updated, password: current.password);
+    return updated;
   }
 }
