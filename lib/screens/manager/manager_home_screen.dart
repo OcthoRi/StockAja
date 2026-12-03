@@ -5,10 +5,12 @@ import '../../app/routes.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/role_constants.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/chatbot_provider.dart';
 import '../../providers/product_provider.dart';
 import '../../providers/report_provider.dart';
 import '../../providers/restock_provider.dart';
 import '../../providers/staff_provider.dart';
+import '../../widgets/chatbot/chatbot_button.dart';
 import '../../widgets/common/app_logo.dart';
 import '../../widgets/common/role_badge.dart';
 import 'analytics_chart_screen.dart';
@@ -39,7 +41,9 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
 
   Future<void> logout() async {
     final auth = context.read<AuthProvider>();
+    final chatbot = context.read<ChatbotProvider>();
     final navigator = Navigator.of(context);
+    chatbot.reset();
     await auth.logout();
     navigator.pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
   }
@@ -68,6 +72,7 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
           ],
         ),
         actions: [
+          const ChatbotButton(),
           PopupMenuButton<String>(
             onSelected: (value) {
               if (value == 'logout') logout();

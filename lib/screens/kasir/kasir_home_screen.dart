@@ -5,8 +5,10 @@ import '../../app/routes.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/role_constants.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/chatbot_provider.dart';
 import '../../providers/pos_provider.dart';
 import '../../providers/product_provider.dart';
+import '../../widgets/chatbot/chatbot_button.dart';
 import '../../widgets/common/app_logo.dart';
 import '../../widgets/common/role_badge.dart';
 import 'pos_screen.dart';
@@ -34,8 +36,10 @@ class _KasirHomeScreenState extends State<KasirHomeScreen> {
   Future<void> logout() async {
     final auth = context.read<AuthProvider>();
     final pos = context.read<PosProvider>();
+    final chatbot = context.read<ChatbotProvider>();
     final navigator = Navigator.of(context);
     pos.clearCart();
+    chatbot.reset();
     await auth.logout();
     navigator.pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
   }
@@ -62,6 +66,7 @@ class _KasirHomeScreenState extends State<KasirHomeScreen> {
           ],
         ),
         actions: [
+          const ChatbotButton(),
           PopupMenuButton<String>(
             onSelected: (value) {
               if (value == 'logout') logout();
