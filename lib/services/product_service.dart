@@ -14,6 +14,19 @@ class ProductService {
     return List<ProductModel>.unmodifiable(_products);
   }
 
+    Future<List<ProductModel>> increaseStock(Map<int, int> quantities) async {
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    for (final entry in quantities.entries) {
+      final index = _products.indexWhere((product) => product.id == entry.key);
+      if (index == -1) {
+        throw const StockException('Produk tidak ditemukan');
+      }
+      final product = _products[index];
+      _products[index] = product.copyWith(stock: product.stock + entry.value);
+    }
+    return List<ProductModel>.unmodifiable(_products);
+  }
+
   Future<List<ProductModel>> reduceStock(Map<int, int> quantities) async {
     await Future<void>.delayed(const Duration(milliseconds: 300));
     for (final entry in quantities.entries) {

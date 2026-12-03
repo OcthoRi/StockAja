@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-
 import '../models/product_model.dart';
 import '../services/product_service.dart';
 
@@ -20,6 +19,11 @@ class ProductProvider extends ChangeNotifier {
       if (product.id == id) return product;
     }
     return null;
+  }
+
+  Future<void> increaseStock(Map<int, int> quantities) async {
+    _products = await _productService.increaseStock(quantities);
+    notifyListeners();
   }
 
   Future<void> loadProducts() async {

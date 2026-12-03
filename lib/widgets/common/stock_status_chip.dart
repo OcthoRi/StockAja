@@ -4,8 +4,13 @@ import '../../core/utils/stock_status_helper.dart';
 
 class StockStatusChip extends StatelessWidget {
   final int stock;
+  final bool showAmount;
 
-  const StockStatusChip({super.key, required this.stock});
+  const StockStatusChip({
+    super.key,
+    required this.stock,
+    this.showAmount = true,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -17,7 +22,7 @@ class StockStatusChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
-        StockStatusHelper.label(stock),
+        showAmount ? StockStatusHelper.label(stock) : StockStatusHelper.name(stock),
         style: TextStyle(
           color: color,
           fontSize: 11,
