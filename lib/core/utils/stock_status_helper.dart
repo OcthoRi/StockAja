@@ -5,6 +5,10 @@ enum StockStatus { available, low, empty }
 class StockStatusHelper {
   static const int lowThreshold = 10;
 
+  static const Color availableColor = Color(0xFF059669);
+  static const Color lowColor = Color(0xFFEA580C);
+  static const Color emptyColor = Color(0xFFDC2626);
+
   static StockStatus of(int stock) {
     if (stock <= 0) return StockStatus.empty;
     if (stock <= lowThreshold) return StockStatus.low;
@@ -24,8 +28,8 @@ class StockStatusHelper {
       };
 
   static Color color(BuildContext context, int stock) => switch (of(stock)) {
-        StockStatus.available => Theme.of(context).colorScheme.primary,
-        StockStatus.low => Colors.orange.shade800,
-        StockStatus.empty => Colors.red,
+        StockStatus.available => availableColor,
+        StockStatus.low => lowColor,
+        StockStatus.empty => emptyColor,
       };
 }

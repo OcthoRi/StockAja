@@ -1,10 +1,11 @@
-String rupiah(int value) {
-  final text = value.toString().replaceAllMapped(
+String thousands(int value) {
+  return value.toString().replaceAllMapped(
         RegExp(r'\B(?=(\d{3})+(?!\d))'),
         (match) => '.',
       );
-  return 'Rp $text';
 }
+
+String rupiah(int value) => 'Rp ${thousands(value)}';
 
 String compactNumber(num value) {
   final absolute = value.abs();

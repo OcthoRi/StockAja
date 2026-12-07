@@ -5,7 +5,6 @@ import '../core/utils/date_formatter.dart';
 import '../models/cart_item_model.dart';
 import '../models/product_model.dart';
 import '../models/transaction_model.dart';
-import '../services/product_service.dart';
 import '../services/transaction_service.dart';
 import 'product_provider.dart';
 
@@ -147,13 +146,9 @@ class PosProvider extends ChangeNotifier {
       final items = cartItems;
       final cartSubtotal = subtotal;
       final cartTax = tax;
-      try {
-        await _productProvider.reduceStock({
-          for (final item in items) item.product.id: item.qty,
-        });
-      } on StockException catch (error) {
-        throw CheckoutException(error.message);
-      }
+      await _productProvider.reduceStock({
+        for (final item in items) item.product.id: item.qty,
+      });
       final transaction = await _transactionService.create(
         items: items,
         subtotal: cartSubtotal,
