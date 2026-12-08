@@ -14,6 +14,7 @@ import '../../widgets/common/role_badge.dart';
 import 'incoming_goods_screen.dart';
 import 'restock_status_screen.dart';
 import 'stock_monitoring_screen.dart';
+import '../../widgets/common/notification_bell.dart';
 
 class GudangHomeScreen extends StatefulWidget {
   const GudangHomeScreen({super.key});
@@ -68,6 +69,7 @@ class _GudangHomeScreenState extends State<GudangHomeScreen> {
           ],
         ),
         actions: [
+          const NotificationBell(),
           const ChatbotButton(),
           PopupMenuButton<String>(
             onSelected: (value) {

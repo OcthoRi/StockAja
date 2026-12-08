@@ -5,6 +5,7 @@ import '../core/constants/app_constants.dart';
 import '../core/storage/session_storage.dart';
 import '../providers/auth_provider.dart';
 import '../providers/chatbot_provider.dart';
+import '../providers/notification_provider.dart';
 import '../providers/pos_provider.dart';
 import '../providers/product_provider.dart';
 import '../providers/report_provider.dart';
@@ -67,6 +68,14 @@ class StockAjaApp extends StatelessWidget {
             productProvider: context.read<ProductProvider>(),
             restockProvider: context.read<RestockProvider>(),
             reportProvider: context.read<ReportProvider>(),
+          ),
+        ),
+        ChangeNotifierProvider<NotificationProvider>(
+          lazy: false,
+          create: (context) => NotificationProvider(
+            productProvider: context.read<ProductProvider>(),
+            posProvider: context.read<PosProvider>(),
+            authProvider: context.read<AuthProvider>(),
           ),
         ),
       ],

@@ -19,6 +19,7 @@ import 'daily_report_screen.dart';
 import 'manager_dashboard_screen.dart';
 import 'restock_approval_screen.dart';
 import 'staff_management_screen.dart';
+import '../../widgets/common/notification_bell.dart';
 
 class ManagerHomeScreen extends StatefulWidget {
   const ManagerHomeScreen({super.key});
@@ -78,6 +79,8 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
           ],
         ),
         actions: [
+           const NotificationBell(),
+          if (currentIndex != dashboardIndex) const ChatbotButton(),
           if (currentIndex != dashboardIndex) const ChatbotButton(),
           PopupMenuButton<String>(
             onSelected: (value) {

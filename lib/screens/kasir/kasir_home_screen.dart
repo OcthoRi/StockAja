@@ -13,6 +13,7 @@ import '../../widgets/common/app_logo.dart';
 import '../../widgets/common/role_badge.dart';
 import 'pos_screen.dart';
 import 'transaction_history_screen.dart';
+import '../../widgets/common/notification_bell.dart';
 
 class KasirHomeScreen extends StatefulWidget {
   const KasirHomeScreen({super.key});
@@ -66,6 +67,7 @@ class _KasirHomeScreenState extends State<KasirHomeScreen> {
           ],
         ),
         actions: [
+          const NotificationBell(),
           const ChatbotButton(),
           PopupMenuButton<String>(
             onSelected: (value) {
