@@ -12,14 +12,15 @@ import '../../providers/report_provider.dart';
 import '../../providers/restock_provider.dart';
 import '../../providers/staff_provider.dart';
 import '../../widgets/chatbot/chatbot_button.dart';
+import '../../widgets/common/add_product_button.dart';
 import '../../widgets/common/app_logo.dart';
+import '../../widgets/common/notification_bell.dart';
 import '../../widgets/common/role_badge.dart';
 import 'analytics_chart_screen.dart';
 import 'daily_report_screen.dart';
 import 'manager_dashboard_screen.dart';
 import 'restock_approval_screen.dart';
 import 'staff_management_screen.dart';
-import '../../widgets/common/notification_bell.dart';
 
 class ManagerHomeScreen extends StatefulWidget {
   const ManagerHomeScreen({super.key});
@@ -79,8 +80,7 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
           ],
         ),
         actions: [
-           const NotificationBell(),
-          if (currentIndex != dashboardIndex) const ChatbotButton(),
+          const NotificationBell(),
           if (currentIndex != dashboardIndex) const ChatbotButton(),
           PopupMenuButton<String>(
             onSelected: (value) {
@@ -124,6 +124,8 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
           const StaffManagementScreen(),
         ],
       ),
+      floatingActionButton:
+          currentIndex == dashboardIndex ? const AddProductButton() : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: currentIndex,
         onDestinationSelected: (index) => setState(() => currentIndex = index),

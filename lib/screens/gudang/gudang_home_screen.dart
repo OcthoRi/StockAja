@@ -9,12 +9,13 @@ import '../../providers/chatbot_provider.dart';
 import '../../providers/product_provider.dart';
 import '../../providers/restock_provider.dart';
 import '../../widgets/chatbot/chatbot_button.dart';
+import '../../widgets/common/add_product_button.dart';
 import '../../widgets/common/app_logo.dart';
+import '../../widgets/common/notification_bell.dart';
 import '../../widgets/common/role_badge.dart';
 import 'incoming_goods_screen.dart';
 import 'restock_status_screen.dart';
 import 'stock_monitoring_screen.dart';
-import '../../widgets/common/notification_bell.dart';
 
 class GudangHomeScreen extends StatefulWidget {
   const GudangHomeScreen({super.key});
@@ -24,7 +25,9 @@ class GudangHomeScreen extends StatefulWidget {
 }
 
 class _GudangHomeScreenState extends State<GudangHomeScreen> {
-  int currentIndex = 0;
+  static const int stockIndex = 0;
+
+  int currentIndex = stockIndex;
 
   @override
   void initState() {
@@ -109,6 +112,8 @@ class _GudangHomeScreenState extends State<GudangHomeScreen> {
           IncomingGoodsScreen(),
         ],
       ),
+      floatingActionButton:
+          currentIndex == stockIndex ? const AddProductButton() : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: currentIndex,
         onDestinationSelected: (index) => setState(() => currentIndex = index),

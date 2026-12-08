@@ -168,9 +168,9 @@ class NotificationProvider extends ChangeNotifier {
     if (changed) notifyListeners();
   }
 
-  void _handleDecrease(ProductModel product) {
+    void _handleDecrease(ProductModel product) {
     final stock = product.stock;
-    if (stock > lowStockThreshold) return;
+    if (stock > product.minStock) return;
     final empty = stock <= 0;
 
     for (final role in const [UserRole.gudang, UserRole.manager]) {
@@ -182,8 +182,8 @@ class NotificationProvider extends ChangeNotifier {
             : '${product.name} sudah habis. Pantau atau percepat persetujuan restock.';
       } else {
         message = isGudang
-            ? 'Stok ${product.name} tinggal $stock unit (batas minimum $lowStockThreshold). Segera ajukan restock.'
-            : 'Stok ${product.name} tinggal $stock unit (batas minimum $lowStockThreshold). Siapkan persetujuan restock.';
+            ? 'Stok ${product.name} tinggal $stock unit (batas minimum ${product.minStock}). Segera ajukan restock.'
+            : 'Stok ${product.name} tinggal $stock unit (batas minimum ${product.minStock}). Siapkan persetujuan restock.';
       }
 
       _items.removeWhere(

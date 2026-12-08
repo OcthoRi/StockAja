@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 
 class ProductModel {
+  static const int defaultMinStock = 5;
+
   final int id;
   final String name;
   final String category;
   final int price;
   final int stock;
+  final int minStock;
   final IconData icon;
 
   const ProductModel({
@@ -15,7 +18,13 @@ class ProductModel {
     required this.price,
     required this.stock,
     required this.icon,
+    this.minStock = defaultMinStock,
   });
+
+  static String cleanName(String name) =>
+      name.trim().replaceAll(RegExp(r'\s+'), ' ');
+
+  static String nameKey(String name) => cleanName(name).toLowerCase();
 
   ProductModel copyWith({int? stock}) => ProductModel(
         id: id,
@@ -23,6 +32,7 @@ class ProductModel {
         category: category,
         price: price,
         stock: stock ?? this.stock,
+        minStock: minStock,
         icon: icon,
       );
 

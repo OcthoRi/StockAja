@@ -134,7 +134,7 @@ class _StockMonitoringScreenState extends State<StockMonitoringScreen> {
         onRefresh: productProvider.loadProducts,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
           children: [
             Row(
               children: [

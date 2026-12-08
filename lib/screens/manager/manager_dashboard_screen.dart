@@ -154,7 +154,7 @@ class ManagerDashboardScreen extends StatelessWidget {
             onRefresh: () => refresh(context),
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
               children: [
                 _DashboardHeader(
                   greeting: greeting(),
