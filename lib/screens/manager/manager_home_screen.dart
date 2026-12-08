@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/routes.dart';
+import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/role_constants.dart';
 import '../../providers/auth_provider.dart';
@@ -15,6 +16,7 @@ import '../../widgets/common/app_logo.dart';
 import '../../widgets/common/role_badge.dart';
 import 'analytics_chart_screen.dart';
 import 'daily_report_screen.dart';
+import 'manager_dashboard_screen.dart';
 import 'restock_approval_screen.dart';
 import 'staff_management_screen.dart';
 
@@ -26,7 +28,10 @@ class ManagerHomeScreen extends StatefulWidget {
 }
 
 class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
-  int currentIndex = 0;
+  static const int dashboardIndex = 0;
+  static const int restockIndex = 2;
+
+  int currentIndex = dashboardIndex;
 
   @override
   void initState() {
@@ -55,6 +60,7 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
     final pendingReports = context.watch<ReportProvider>().pendingValidationCount;
 
     return Scaffold(
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
@@ -72,7 +78,7 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
           ],
         ),
         actions: [
-          const ChatbotButton(),
+          if (currentIndex != dashboardIndex) const ChatbotButton(),
           PopupMenuButton<String>(
             onSelected: (value) {
               if (value == 'logout') logout();
@@ -105,17 +111,25 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
       ),
       body: IndexedStack(
         index: currentIndex,
-        children: const [
-          AnalyticsChartScreen(),
-          RestockApprovalScreen(),
-          DailyReportScreen(),
-          StaffManagementScreen(),
+        children: [
+          ManagerDashboardScreen(
+            onOpenRestock: () => setState(() => currentIndex = restockIndex),
+          ),
+          const AnalyticsChartScreen(),
+          const RestockApprovalScreen(),
+          const DailyReportScreen(),
+          const StaffManagementScreen(),
         ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: currentIndex,
         onDestinationSelected: (index) => setState(() => currentIndex = index),
         destinations: [
+          const NavigationDestination(
+            icon: Icon(Icons.dashboard_outlined),
+            selectedIcon: Icon(Icons.dashboard),
+            label: 'Beranda',
+          ),
           const NavigationDestination(
             icon: Icon(Icons.bar_chart_outlined),
             selectedIcon: Icon(Icons.bar_chart),
