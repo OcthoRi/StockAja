@@ -1,45 +1,57 @@
 import 'package:flutter/material.dart';
 
+import '../../core/constants/app_colors.dart';
+import '../../core/utils/sku_helper.dart';
 import '../../core/utils/stock_status_helper.dart';
 import '../../models/product_model.dart';
 import '../common/stock_status_chip.dart';
 
 class StockListTile extends StatelessWidget {
-  static const int _referenceStock = 100;
+  static const int referenceStock = 100;
 
   final ProductModel product;
   final bool hasPendingRestock;
-  final VoidCallback onRestock;
 
   const StockListTile({
     super.key,
     required this.product,
     required this.hasPendingRestock,
-    required this.onRestock,
   });
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final status = StockStatusHelper.of(product.stock);
     final color = StockStatusHelper.color(context, product.stock);
-    final progress = (product.stock / _referenceStock).clamp(0.0, 1.0);
+    final urgent = status != StockStatus.available;
+    final progress = product.stock <= 0
+        ? 0.0
+        : (product.stock / referenceStock).clamp(0.04, 1.0).toDouble();
 
     return Card(
       elevation: 0,
+      margin: EdgeInsets.zero,
       color: Colors.white,
-      margin: const EdgeInsets.only(bottom: 10),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: urgent ? color.withValues(alpha: 0.35) : AppColors.border,
+        ),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
           children: [
             Row(
               children: [
-                CircleAvatar(
-                  radius: 22,
-                  backgroundColor: scheme.primaryContainer,
-                  child: Icon(product.icon, color: scheme.primary),
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(product.icon, color: color),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -50,28 +62,47 @@ class StockListTile extends StatelessWidget {
                         product.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textDark,
+                        ),
                       ),
-                      Text(product.category, style: textTheme.bodySmall),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${SkuHelper.of(product)} • ${product.category}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
                     ],
                   ),
                 ),
+                const SizedBox(width: 8),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
                       '${product.stock}',
-                      style: textTheme.titleLarge?.copyWith(
+                      style: TextStyle(
+                        fontSize: 24,
+                        height: 1.1,
                         fontWeight: FontWeight.w800,
                         color: color,
                       ),
                     ),
-                    Text('unit', style: textTheme.bodySmall),
+                    const Text(
+                      'unit',
+                      style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+                    ),
                   ],
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             ClipRRect(
               borderRadius: BorderRadius.circular(6),
               child: LinearProgressIndicator(
@@ -81,25 +112,30 @@ class StockListTile extends StatelessWidget {
                 backgroundColor: color.withValues(alpha: 0.12),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Row(
               children: [
                 StockStatusChip(stock: product.stock, showAmount: false),
                 if (hasPendingRestock) ...[
-                  const SizedBox(width: 8),
-                  Icon(Icons.hourglass_top, size: 14, color: Colors.orange.shade800),
+                  const SizedBox(width: 10),
+                  const Icon(
+                    Icons.hourglass_top,
+                    size: 14,
+                    color: StockStatusHelper.lowColor,
+                  ),
                   const SizedBox(width: 4),
-                  Text(
-                    'Restock pending',
-                    style: textTheme.bodySmall?.copyWith(color: Colors.orange.shade800),
+                  const Flexible(
+                    child: Text(
+                      'Restock pending',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: StockStatusHelper.lowColor,
+                      ),
+                    ),
                   ),
                 ],
-                const Spacer(),
-                TextButton.icon(
-                  onPressed: onRestock,
-                  icon: const Icon(Icons.add_box_outlined, size: 18),
-                  label: const Text('Restock'),
-                ),
               ],
             ),
           ],
