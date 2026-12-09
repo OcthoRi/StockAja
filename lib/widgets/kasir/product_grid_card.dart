@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/utils/currency_formatter.dart';
 import '../../models/product_model.dart';
+import '../common/product_image.dart';
 import '../common/stock_status_chip.dart';
 
 class ProductGridCard extends StatelessWidget {
@@ -47,24 +48,20 @@ class ProductGridCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(
-                height: 56,
+                height: 64,
                 child: Stack(
                   children: [
-                    Container(
+                    ProductImage(
+                      imageAsset: product.imageAsset,
+                      icon: product.icon,
                       width: double.infinity,
-                      alignment: Alignment.centerLeft,
-                      padding: const EdgeInsets.only(left: 14),
-                      decoration: BoxDecoration(
-                        color: soldOut
-                            ? scheme.surfaceContainerHighest
-                            : scheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(
-                        product.icon,
-                        size: 28,
-                        color: soldOut ? scheme.outline : scheme.primary,
-                      ),
+                      height: 64,
+                      radius: 12,
+                      dimmed: soldOut,
+                      backgroundColor: soldOut
+                          ? scheme.surfaceContainerHighest
+                          : scheme.primaryContainer,
+                      iconColor: soldOut ? scheme.outline : scheme.primary,
                     ),
                     Positioned(
                       top: 6,

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/routes.dart';
-import '../../core/constants/app_constants.dart';
 import '../../core/constants/role_constants.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/chatbot_provider.dart';
@@ -10,9 +9,8 @@ import '../../providers/product_provider.dart';
 import '../../providers/restock_provider.dart';
 import '../../widgets/chatbot/chatbot_button.dart';
 import '../../widgets/common/add_product_button.dart';
-import '../../widgets/common/app_logo.dart';
+import '../../widgets/common/app_bar_title.dart';
 import '../../widgets/common/notification_bell.dart';
-import '../../widgets/common/role_badge.dart';
 import 'incoming_goods_screen.dart';
 import 'restock_status_screen.dart';
 import 'stock_monitoring_screen.dart';
@@ -59,18 +57,7 @@ class _GudangHomeScreenState extends State<GudangHomeScreen> {
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
         titleSpacing: 16,
-        title: Row(
-          children: [
-            const AppLogo(size: 34),
-            const SizedBox(width: 10),
-            const Text(
-              AppConstants.appName,
-              style: TextStyle(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(width: 10),
-            const RoleBadge(role: RoleConstants.gudang),
-          ],
-        ),
+        title: const AppBarTitle(role: RoleConstants.gudang),
         actions: [
           const NotificationBell(),
           const ChatbotButton(),
@@ -81,7 +68,7 @@ class _GudangHomeScreenState extends State<GudangHomeScreen> {
             itemBuilder: (context) => [
               PopupMenuItem<String>(
                 enabled: false,
-                child: Text(user?.name ?? '-'),
+                child: Text('${user?.name ?? '-'} • ${RoleConstants.gudang}'),
               ),
               const PopupMenuItem<String>(
                 value: 'logout',

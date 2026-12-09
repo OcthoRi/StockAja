@@ -59,6 +59,7 @@ class ProductProvider extends ChangeNotifier {
     required int stock,
     int minStock = ProductModel.defaultMinStock,
     IconData? icon,
+    String? imageAsset,
   }) async {
     final cleanName = ProductModel.cleanName(name);
     if (cleanName.isEmpty) {
@@ -82,6 +83,10 @@ class ProductProvider extends ChangeNotifier {
       throw ProductException('Produk "$cleanName" sudah ada');
     }
 
+    final cleanImage = (imageAsset == null || imageAsset.trim().isEmpty)
+        ? null
+        : imageAsset.trim();
+
     final updated = await _productService.addProduct(
       name: cleanName,
       category: category,
@@ -89,6 +94,7 @@ class ProductProvider extends ChangeNotifier {
       stock: stock,
       minStock: minStock,
       icon: icon ?? ProductIcons.defaultFor(category),
+      imageAsset: cleanImage,
     );
     _products = updated;
     notifyListeners();

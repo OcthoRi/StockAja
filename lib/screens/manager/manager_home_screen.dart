@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../../app/routes.dart';
 import '../../core/constants/app_colors.dart';
-import '../../core/constants/app_constants.dart';
 import '../../core/constants/role_constants.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/chatbot_provider.dart';
@@ -13,9 +12,8 @@ import '../../providers/restock_provider.dart';
 import '../../providers/staff_provider.dart';
 import '../../widgets/chatbot/chatbot_button.dart';
 import '../../widgets/common/add_product_button.dart';
-import '../../widgets/common/app_logo.dart';
+import '../../widgets/common/app_bar_title.dart';
 import '../../widgets/common/notification_bell.dart';
-import '../../widgets/common/role_badge.dart';
 import 'analytics_chart_screen.dart';
 import 'daily_report_screen.dart';
 import 'manager_dashboard_screen.dart';
@@ -67,18 +65,7 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
         titleSpacing: 16,
-        title: Row(
-          children: [
-            const AppLogo(size: 34),
-            const SizedBox(width: 10),
-            const Text(
-              AppConstants.appName,
-              style: TextStyle(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(width: 10),
-            const RoleBadge(role: RoleConstants.manager),
-          ],
-        ),
+        title: const AppBarTitle(role: RoleConstants.manager),
         actions: [
           const NotificationBell(),
           if (currentIndex != dashboardIndex) const ChatbotButton(),
@@ -89,7 +76,7 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
             itemBuilder: (context) => [
               PopupMenuItem<String>(
                 enabled: false,
-                child: Text(user?.name ?? '-'),
+                child: Text('${user?.name ?? '-'} • ${RoleConstants.manager}'),
               ),
               const PopupMenuItem<String>(
                 value: 'logout',

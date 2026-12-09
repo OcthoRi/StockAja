@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/utils/currency_formatter.dart';
 import '../../models/cart_item_model.dart';
+import '../common/product_image.dart';
 
 class CartItemTile extends StatelessWidget {
   final CartItemModel item;
@@ -30,10 +31,11 @@ class CartItemTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 20,
-            backgroundColor: scheme.primaryContainer,
-            child: Icon(item.product.icon, size: 20, color: scheme.primary),
+          ProductImage(
+            imageAsset: item.product.imageAsset,
+            icon: item.product.icon,
+            height: 44,
+            radius: 12,
           ),
           const SizedBox(width: 10),
           Expanded(

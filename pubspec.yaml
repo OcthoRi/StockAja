@@ -22,6 +22,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/logo.png
+    - assets/images/products/
 
 flutter_launcher_icons:
   android: true

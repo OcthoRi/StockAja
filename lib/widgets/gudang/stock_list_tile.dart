@@ -4,6 +4,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/utils/sku_helper.dart';
 import '../../core/utils/stock_status_helper.dart';
 import '../../models/product_model.dart';
+import '../common/product_image.dart';
 import '../common/stock_status_chip.dart';
 
 class StockListTile extends StatelessWidget {
@@ -44,14 +45,13 @@ class StockListTile extends StatelessWidget {
           children: [
             Row(
               children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(product.icon, color: color),
+                ProductImage(
+                  imageAsset: product.imageAsset,
+                  icon: product.icon,
+                  height: 52,
+                  radius: 14,
+                  backgroundColor: color.withValues(alpha: 0.1),
+                  iconColor: color,
                 ),
                 const SizedBox(width: 12),
                 Expanded(

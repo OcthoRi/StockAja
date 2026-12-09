@@ -64,6 +64,7 @@ class ProductService {
     required int stock,
     required int minStock,
     required IconData icon,
+    String? imageAsset,
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 300));
     final key = ProductModel.nameKey(name);
@@ -87,6 +88,7 @@ class ProductService {
         stock: stock,
         minStock: minStock,
         icon: icon,
+        imageAsset: imageAsset,
       ),
     );
     return List<ProductModel>.unmodifiable(_products);

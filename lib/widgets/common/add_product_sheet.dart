@@ -5,12 +5,14 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/product_icons.dart';
+import '../../core/constants/product_images.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/rupiah_input_formatter.dart';
 import '../../core/utils/snackbar_helper.dart';
 import '../../models/product_model.dart';
 import '../../providers/product_provider.dart';
 import '../../services/product_service.dart';
+import 'product_image.dart';
 import 'stock_status_chip.dart';
 
 Future<void> showAddProductSheet(BuildContext context) {
@@ -53,9 +55,11 @@ class _AddProductSheetState extends State<AddProductSheet> {
   late final List<String> categories = AppConstants.productCategories
       .where((category) => category != AppConstants.allCategories)
       .toList();
+  late final Future<List<String>> imagesFuture = ProductImages.available();
 
   String? category;
   IconData? selectedIcon;
+  String? selectedImage;
   bool submitting = false;
   String? errorMessage;
 
@@ -140,6 +144,7 @@ class _AddProductSheetState extends State<AddProductSheet> {
         stock: stock,
         minStock: minStock,
         icon: effectiveIcon,
+        imageAsset: selectedImage,
       );
       navigator.pop();
       showSnackOn(
@@ -191,7 +196,6 @@ class _AddProductSheetState extends State<AddProductSheet> {
   }
 
   Widget buildPreview() {
-    final scheme = Theme.of(context).colorScheme;
     final name = ProductModel.cleanName(nameController.text);
     return Container(
       padding: const EdgeInsets.all(12),
@@ -202,10 +206,11 @@ class _AddProductSheetState extends State<AddProductSheet> {
       ),
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 22,
-            backgroundColor: scheme.primaryContainer,
-            child: Icon(effectiveIcon, color: scheme.primary),
+          ProductImage(
+            imageAsset: selectedImage,
+            icon: effectiveIcon,
+            height: 48,
+            radius: 14,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -234,6 +239,77 @@ class _AddProductSheetState extends State<AddProductSheet> {
           StockStatusChip(stock: stock),
         ],
       ),
+    );
+  }
+
+  Widget buildImagePicker() {
+    return FutureBuilder<List<String>>(
+      future: imagesFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const SizedBox(
+            height: 60,
+            child: Center(child: CircularProgressIndicator(strokeWidth: 2.5)),
+          );
+        }
+        final images = snapshot.data ?? const <String>[];
+        if (images.isEmpty) {
+          return Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: const Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.info_outline, size: 18, color: AppColors.textMuted),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Belum ada gambar di folder assets/images/products/. Produk akan memakai ikon.',
+                    style: TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+        return SizedBox(
+          height: 90,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: images.length + 1,
+            separatorBuilder: (context, index) => const SizedBox(width: 6),
+            itemBuilder: (context, index) {
+              if (index == 0) {
+                return _ImageChoice(
+                  label: 'Tanpa gambar',
+                  selected: selectedImage == null,
+                  onTap: submitting ? null : () => setState(() => selectedImage = null),
+                  child: const Icon(
+                    Icons.hide_image_outlined,
+                    color: AppColors.textMuted,
+                  ),
+                );
+              }
+              final path = images[index - 1];
+              return _ImageChoice(
+                label: ProductImages.labelOf(path),
+                selected: selectedImage == path,
+                onTap: submitting ? null : () => setState(() => selectedImage = path),
+                child: ProductImage(
+                  imageAsset: path,
+                  icon: effectiveIcon,
+                  height: 56,
+                  radius: 12,
+                ),
+              );
+            },
+          ),
+        );
+      },
     );
   }
 
@@ -420,7 +496,18 @@ class _AddProductSheetState extends State<AddProductSheet> {
                 ),
                 const SizedBox(height: 14),
                 const Text(
-                  'Ikon produk',
+                  'Gambar produk',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textDark,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                buildImagePicker(),
+                const SizedBox(height: 14),
+                const Text(
+                  'Ikon produk (dipakai jika tanpa gambar)',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -519,6 +606,62 @@ class _AddProductSheetState extends State<AddProductSheet> {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ImageChoice extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+  final Widget child;
+
+  const _ImageChoice({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 72,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              width: 62,
+              height: 62,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: selected ? AppColors.primary : AppColors.border,
+                  width: selected ? 2 : 1,
+                ),
+              ),
+              child: child,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: selected ? AppColors.primary : AppColors.textMuted,
+              ),
+            ),
+          ],
         ),
       ),
     );
