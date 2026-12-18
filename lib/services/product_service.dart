@@ -1,5 +1,11 @@
+import 'dart:convert';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
+import '../core/constants/product_icons.dart';
+import '../core/network/firebase_error.dart';
 import '../models/product_model.dart';
 
 class StockException implements Exception {
@@ -15,46 +21,91 @@ class ProductException implements Exception {
 }
 
 class ProductService {
-  final List<ProductModel> _products = List<ProductModel>.of(ProductModel.dummy);
+  final FirebaseFirestore _db = FirebaseFirestore.instance;
+
+  CollectionReference<Map<String, dynamic>> get _products =>
+      _db.collection('products');
+
+  static int _int(Object? value) => (value as num).toInt();
+
+  static String _nameDocId(String name) =>
+      base64Url.encode(utf8.encode(ProductModel.nameKey(name))).replaceAll('=', '');
+
+  ProductModel _fromMap(Map<String, dynamic> data) {
+    return ProductModel(
+      id: _int(data['id']),
+      name: data['name'] as String,
+      category: data['category'] as String,
+      price: _int(data['price']),
+      stock: _int(data['stock']),
+      minStock: (data['minStock'] as num?)?.toInt() ?? ProductModel.defaultMinStock,
+      icon: ProductIcons.fromKey(data['iconKey'] as String?),
+      imageAsset: data['imageAsset'] as String?,
+    );
+  }
 
   Future<List<ProductModel>> fetchProducts() async {
-    await Future<void>.delayed(const Duration(milliseconds: 500));
-    return List<ProductModel>.unmodifiable(_products);
+    final snapshot = await _products.get();
+    final list = snapshot.docs.map((doc) => _fromMap(doc.data())).toList()
+      ..sort((a, b) => a.id.compareTo(b.id));
+    return List<ProductModel>.unmodifiable(list);
   }
 
   Future<List<ProductModel>> reduceStock(Map<int, int> quantities) async {
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-    for (final entry in quantities.entries) {
-      final index = _products.indexWhere((product) => product.id == entry.key);
-      if (index == -1) {
-        throw const StockException('Produk tidak ditemukan');
-      }
-      final product = _products[index];
-      if (entry.value > product.stock) {
-        throw StockException(
-          'Stok ${product.name} tidak mencukupi (tersisa ${product.stock})',
-        );
-      }
+    try {
+      await _db.runTransaction((transaction) async {
+        final snapshots = <int, DocumentSnapshot<Map<String, dynamic>>>{};
+        for (final id in quantities.keys) {
+          snapshots[id] = await transaction.get(_products.doc('$id'));
+        }
+        for (final entry in quantities.entries) {
+          final data = snapshots[entry.key]!.data();
+          if (data == null) {
+            throw const StockException('Produk tidak ditemukan');
+          }
+          final stock = _int(data['stock']);
+          if (entry.value > stock) {
+            throw StockException(
+              'Stok ${data['name']} tidak mencukupi (tersisa $stock)',
+            );
+          }
+        }
+        for (final entry in quantities.entries) {
+          final stock = _int(snapshots[entry.key]!.data()!['stock']);
+          transaction.update(
+            _products.doc('${entry.key}'),
+            {'stock': stock - entry.value},
+          );
+        }
+      });
+    } on FirebaseException catch (error) {
+      throw StockException(firebaseMessage(error));
     }
-    for (final entry in quantities.entries) {
-      final index = _products.indexWhere((product) => product.id == entry.key);
-      final product = _products[index];
-      _products[index] = product.copyWith(stock: product.stock - entry.value);
-    }
-    return List<ProductModel>.unmodifiable(_products);
+    return fetchProducts();
   }
 
   Future<List<ProductModel>> increaseStock(Map<int, int> quantities) async {
-    await Future<void>.delayed(const Duration(milliseconds: 200));
-    for (final entry in quantities.entries) {
-      final index = _products.indexWhere((product) => product.id == entry.key);
-      if (index == -1) {
-        throw const StockException('Produk tidak ditemukan');
-      }
-      final product = _products[index];
-      _products[index] = product.copyWith(stock: product.stock + entry.value);
+    try {
+      await _db.runTransaction((transaction) async {
+        final snapshots = <int, DocumentSnapshot<Map<String, dynamic>>>{};
+        for (final id in quantities.keys) {
+          snapshots[id] = await transaction.get(_products.doc('$id'));
+        }
+        for (final entry in quantities.entries) {
+          final data = snapshots[entry.key]!.data();
+          if (data == null) {
+            throw const StockException('Produk tidak ditemukan');
+          }
+          transaction.update(
+            _products.doc('${entry.key}'),
+            {'stock': _int(data['stock']) + entry.value},
+          );
+        }
+      });
+    } on FirebaseException catch (error) {
+      throw StockException(firebaseMessage(error));
     }
-    return List<ProductModel>.unmodifiable(_products);
+    return fetchProducts();
   }
 
   Future<List<ProductModel>> addProduct({
@@ -66,31 +117,35 @@ class ProductService {
     required IconData icon,
     String? imageAsset,
   }) async {
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-    final key = ProductModel.nameKey(name);
-    final duplicate = _products.any(
-      (product) => ProductModel.nameKey(product.name) == key,
-    );
-    if (duplicate) {
-      throw ProductException('Produk "$name" sudah ada');
+    final nameRef = _db.collection('product_names').doc(_nameDocId(name));
+    final counterRef = _db.collection('counters').doc('products');
+    try {
+      await _db.runTransaction((transaction) async {
+        final nameSnapshot = await transaction.get(nameRef);
+        if (nameSnapshot.exists) {
+          throw ProductException('Produk "$name" sudah ada');
+        }
+        final counterSnapshot = await transaction.get(counterRef);
+        final last = (counterSnapshot.data()?['last'] as num?)?.toInt() ?? -1;
+        final newId = last + 1;
+        transaction.set(counterRef, {'last': newId});
+        transaction.set(nameRef, {'productId': newId});
+        transaction.set(_products.doc('$newId'), {
+          'id': newId,
+          'name': name,
+          'nameKey': ProductModel.nameKey(name),
+          'category': category,
+          'price': price,
+          'stock': stock,
+          'minStock': minStock,
+          'iconKey': ProductIcons.keyOf(icon),
+          'imageAsset': imageAsset,
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+      });
+    } on FirebaseException catch (error) {
+      throw ProductException(firebaseMessage(error));
     }
-    final nextId = _products.fold<int>(
-          -1,
-          (maxId, product) => product.id > maxId ? product.id : maxId,
-        ) +
-        1;
-    _products.add(
-      ProductModel(
-        id: nextId,
-        name: name,
-        category: category,
-        price: price,
-        stock: stock,
-        minStock: minStock,
-        icon: icon,
-        imageAsset: imageAsset,
-      ),
-    );
-    return List<ProductModel>.unmodifiable(_products);
+    return fetchProducts();
   }
 }

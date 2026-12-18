@@ -1,13 +1,15 @@
+import 'package:firebase_auth/firebase_auth.dart';
+
 class SessionStorage {
-  String? _token;
-
-  Future<String?> readToken() async => _token;
-
-  Future<void> saveToken(String token) async {
-    _token = token;
+  Future<String?> readToken() async {
+    final auth = FirebaseAuth.instance;
+    final user = auth.currentUser ?? await auth.authStateChanges().first;
+    return user?.uid;
   }
 
+  Future<void> saveToken(String token) async {}
+
   Future<void> clear() async {
-    _token = null;
+    await FirebaseAuth.instance.signOut();
   }
 }

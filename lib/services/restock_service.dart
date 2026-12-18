@@ -1,6 +1,11 @@
+import 'dart:math';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
+
+import '../core/network/firebase_error.dart';
 import '../core/utils/date_formatter.dart';
 import '../models/incoming_goods_model.dart';
-import '../models/product_model.dart';
 import '../models/restock_request_model.dart';
 
 class RestockException implements Exception {
@@ -10,106 +15,76 @@ class RestockException implements Exception {
 }
 
 class RestockService {
-  final List<RestockRequestModel> _requests = [];
-  final List<IncomingGoodsModel> _incoming = [];
-  int _requestCounter = 4;
-  int _incomingCounter = 1;
+  static const String _idChars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-  RestockService() {
-    final now = DateTime.now();
+  final FirebaseFirestore _db = FirebaseFirestore.instance;
+  final Random _random = Random();
 
-    final receivedTime = now.subtract(const Duration(days: 3));
-    final receivedRequest = RestockRequestModel(
-      id: _requestId(receivedTime, 1),
-      productId: 6,
-      productName: ProductModel.dummy[6].name,
-      qty: 30,
-      note: 'Stok susu menipis menjelang akhir bulan',
-      status: RestockStatus.approved,
-      requestedBy: 'Siti Rahma',
-      requestedAt: receivedTime,
-      reviewedBy: 'Andi Pratama',
-      reviewedAt: receivedTime.add(const Duration(hours: 3)),
-      isReceived: true,
-    );
+  CollectionReference<Map<String, dynamic>> get _requests =>
+      _db.collection('restock_requests');
 
-    final rejectedTime = now.subtract(const Duration(days: 1));
-    final rejectedRequest = RestockRequestModel(
-      id: _requestId(rejectedTime, 2),
-      productId: 10,
-      productName: ProductModel.dummy[10].name,
-      qty: 60,
-      note: 'Persediaan teh botol hampir habis',
-      status: RestockStatus.rejected,
-      requestedBy: 'Siti Rahma',
-      requestedAt: rejectedTime,
-      reviewedBy: 'Andi Pratama',
-      reviewedAt: rejectedTime.add(const Duration(hours: 2)),
-      reviewNote: 'Stok gudang induk masih cukup, tunda hingga akhir pekan',
-    );
+  CollectionReference<Map<String, dynamic>> get _incoming =>
+      _db.collection('incoming_goods');
 
-    final approvedTime = now.subtract(const Duration(hours: 5));
-    final approvedRequest = RestockRequestModel(
-      id: _requestId(approvedTime, 3),
-      productId: 7,
-      productName: ProductModel.dummy[7].name,
-      qty: 40,
-      note: 'Stok telur kosong, banyak permintaan pelanggan',
-      status: RestockStatus.approved,
-      requestedBy: 'Siti Rahma',
-      requestedAt: approvedTime,
-      reviewedBy: 'Andi Pratama',
-      reviewedAt: now.subtract(const Duration(hours: 3)),
-    );
+  static int _int(Object? value) => (value as num).toInt();
 
-    final pendingTime = now.subtract(const Duration(hours: 2));
-    final pendingRequest = RestockRequestModel(
-      id: _requestId(pendingTime, 4),
-      productId: 3,
-      productName: ProductModel.dummy[3].name,
-      qty: 60,
-      note: 'Stok minyak goreng di bawah batas minimum',
-      status: RestockStatus.pending,
-      requestedBy: 'Siti Rahma',
-      requestedAt: pendingTime,
-    );
+  static DateTime? _date(Object? value) =>
+      value is Timestamp ? value.toDate() : null;
 
-    _requests.addAll([
-      pendingRequest,
-      approvedRequest,
-      rejectedRequest,
-      receivedRequest,
-    ]);
+  String _newId(String prefix, DateTime time) {
+    final suffix = List.generate(
+      4,
+      (_) => _idChars[_random.nextInt(_idChars.length)],
+    ).join();
+    return '$prefix-${DateFormatter.compactStamp(time)}-$suffix';
+  }
 
-    _incoming.add(
-      IncomingGoodsModel(
-        id: _incomingId(receivedTime.add(const Duration(days: 1)), 1),
-        productId: 6,
-        productName: ProductModel.dummy[6].name,
-        qty: 30,
-        supplier: 'PT Sumber Susu Nusantara',
-        note: 'Kondisi barang baik',
-        receivedBy: 'Siti Rahma',
-        receivedAt: receivedTime.add(const Duration(days: 1)),
-        restockId: receivedRequest.id,
+  RestockRequestModel _requestFromMap(Map<String, dynamic> data) {
+    return RestockRequestModel(
+      id: data['id'] as String,
+      productId: _int(data['productId']),
+      productName: data['productName'] as String,
+      qty: _int(data['qty']),
+      note: data['note'] as String? ?? '',
+      status: RestockStatus.values.firstWhere(
+        (status) => status.name == data['status'],
+        orElse: () => RestockStatus.pending,
       ),
+      requestedBy: data['requestedBy'] as String? ?? '-',
+      requestedAt: _date(data['requestedAt']) ?? DateTime.now(),
+      reviewedBy: data['reviewedBy'] as String?,
+      reviewedAt: _date(data['reviewedAt']),
+      reviewNote: data['reviewNote'] as String?,
+      isReceived: data['isReceived'] as bool? ?? false,
     );
   }
 
-  static String _requestId(DateTime time, int number) =>
-      'RST-${DateFormatter.compactStamp(time)}-${number.toString().padLeft(3, '0')}';
-
-  static String _incomingId(DateTime time, int number) =>
-      'IN-${DateFormatter.compactStamp(time)}-${number.toString().padLeft(3, '0')}';
+  IncomingGoodsModel _incomingFromMap(Map<String, dynamic> data) {
+    return IncomingGoodsModel(
+      id: data['id'] as String,
+      productId: _int(data['productId']),
+      productName: data['productName'] as String,
+      qty: _int(data['qty']),
+      supplier: data['supplier'] as String? ?? '-',
+      note: data['note'] as String? ?? '',
+      receivedBy: data['receivedBy'] as String? ?? '-',
+      receivedAt: _date(data['receivedAt']) ?? DateTime.now(),
+      restockId: data['restockId'] as String?,
+    );
+  }
 
   Future<List<RestockRequestModel>> fetchRequests() async {
-    await Future<void>.delayed(const Duration(milliseconds: 400));
-    return List<RestockRequestModel>.unmodifiable(_requests);
+    final snapshot = await _requests.get();
+    final list = snapshot.docs.map((doc) => _requestFromMap(doc.data())).toList()
+      ..sort((a, b) => b.requestedAt.compareTo(a.requestedAt));
+    return List<RestockRequestModel>.unmodifiable(list);
   }
 
   Future<List<IncomingGoodsModel>> fetchIncoming() async {
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-    return List<IncomingGoodsModel>.unmodifiable(_incoming);
+    final snapshot = await _incoming.get();
+    final list = snapshot.docs.map((doc) => _incomingFromMap(doc.data())).toList()
+      ..sort((a, b) => b.receivedAt.compareTo(a.receivedAt));
+    return List<IncomingGoodsModel>.unmodifiable(list);
   }
 
   Future<RestockRequestModel> createRequest({
@@ -119,11 +94,28 @@ class RestockService {
     required String note,
     required String requestedBy,
   }) async {
-    await Future<void>.delayed(const Duration(milliseconds: 500));
-    _requestCounter++;
     final now = DateTime.now();
-    final request = RestockRequestModel(
-      id: _requestId(now, _requestCounter),
+    final id = _newId('RST', now);
+    try {
+      await _requests.doc(id).set({
+        'id': id,
+        'productId': productId,
+        'productName': productName,
+        'qty': qty,
+        'note': note,
+        'status': RestockStatus.pending.name,
+        'requestedBy': requestedBy,
+        'requestedAt': Timestamp.fromDate(now),
+        'reviewedBy': null,
+        'reviewedAt': null,
+        'reviewNote': null,
+        'isReceived': false,
+      });
+    } on FirebaseException catch (error) {
+      throw RestockException(firebaseMessage(error));
+    }
+    return RestockRequestModel(
+      id: id,
       productId: productId,
       productName: productName,
       qty: qty,
@@ -132,8 +124,6 @@ class RestockService {
       requestedBy: requestedBy,
       requestedAt: now,
     );
-    _requests.insert(0, request);
-    return request;
   }
 
   Future<RestockRequestModel> review({
@@ -142,23 +132,36 @@ class RestockService {
     required String reviewer,
     String? reviewNote,
   }) async {
-    await Future<void>.delayed(const Duration(milliseconds: 400));
-    final index = _requests.indexWhere((request) => request.id == id);
-    if (index == -1) {
-      throw const RestockException('Pengajuan tidak ditemukan');
+    final ref = _requests.doc(id);
+    try {
+      return await _db.runTransaction<RestockRequestModel>((transaction) async {
+        final snapshot = await transaction.get(ref);
+        final data = snapshot.data();
+        if (data == null) {
+          throw const RestockException('Pengajuan tidak ditemukan');
+        }
+        final current = _requestFromMap(data);
+        if (current.status != RestockStatus.pending) {
+          throw const RestockException('Pengajuan sudah diproses sebelumnya');
+        }
+        final now = DateTime.now();
+        final status = approved ? RestockStatus.approved : RestockStatus.rejected;
+        transaction.update(ref, {
+          'status': status.name,
+          'reviewedBy': reviewer,
+          'reviewedAt': Timestamp.fromDate(now),
+          'reviewNote': reviewNote,
+        });
+        return current.copyWith(
+          status: status,
+          reviewedBy: reviewer,
+          reviewedAt: now,
+          reviewNote: reviewNote,
+        );
+      });
+    } on FirebaseException catch (error) {
+      throw RestockException(firebaseMessage(error));
     }
-    final current = _requests[index];
-    if (current.status != RestockStatus.pending) {
-      throw const RestockException('Pengajuan sudah diproses sebelumnya');
-    }
-    final updated = current.copyWith(
-      status: approved ? RestockStatus.approved : RestockStatus.rejected,
-      reviewedBy: reviewer,
-      reviewedAt: DateTime.now(),
-      reviewNote: reviewNote,
-    );
-    _requests[index] = updated;
-    return updated;
   }
 
   Future<IncomingGoodsModel> recordIncoming({
@@ -170,21 +173,10 @@ class RestockService {
     required String receivedBy,
     String? restockId,
   }) async {
-    await Future<void>.delayed(const Duration(milliseconds: 500));
-    if (restockId != null) {
-      final index = _requests.indexWhere((request) => request.id == restockId);
-      if (index == -1) {
-        throw const RestockException('Pengajuan restock tidak ditemukan');
-      }
-      if (!_requests[index].awaitingReceipt) {
-        throw const RestockException('Pengajuan ini tidak menunggu penerimaan');
-      }
-      _requests[index] = _requests[index].copyWith(isReceived: true);
-    }
-    _incomingCounter++;
     final now = DateTime.now();
+    final id = _newId('IN', now);
     final record = IncomingGoodsModel(
-      id: _incomingId(now, _incomingCounter),
+      id: id,
       productId: productId,
       productName: productName,
       qty: qty,
@@ -194,7 +186,35 @@ class RestockService {
       receivedAt: now,
       restockId: restockId,
     );
-    _incoming.insert(0, record);
+    try {
+      await _db.runTransaction((transaction) async {
+        if (restockId != null) {
+          final requestRef = _requests.doc(restockId);
+          final snapshot = await transaction.get(requestRef);
+          final data = snapshot.data();
+          if (data == null) {
+            throw const RestockException('Pengajuan restock tidak ditemukan');
+          }
+          if (!_requestFromMap(data).awaitingReceipt) {
+            throw const RestockException('Pengajuan ini tidak menunggu penerimaan');
+          }
+          transaction.update(requestRef, {'isReceived': true});
+        }
+        transaction.set(_incoming.doc(id), {
+          'id': id,
+          'productId': productId,
+          'productName': productName,
+          'qty': qty,
+          'supplier': supplier,
+          'note': note,
+          'receivedBy': receivedBy,
+          'receivedAt': Timestamp.fromDate(now),
+          'restockId': restockId,
+        });
+      });
+    } on FirebaseException catch (error) {
+      throw RestockException(firebaseMessage(error));
+    }
     return record;
   }
 }

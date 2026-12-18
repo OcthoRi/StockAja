@@ -10,6 +10,27 @@ class ProductIconPreset {
 class ProductIcons {
   static const IconData fallback = Icons.inventory_2_outlined;
 
+  static const Map<String, IconData> registry = {
+    'ramen_dining': Icons.ramen_dining,
+    'bakery_dining': Icons.bakery_dining,
+    'fastfood': Icons.fastfood,
+    'cookie': Icons.cookie,
+    'local_drink': Icons.local_drink,
+    'water_drop': Icons.water_drop,
+    'coffee': Icons.coffee,
+    'emoji_food_beverage': Icons.emoji_food_beverage,
+    'rice_bowl': Icons.rice_bowl,
+    'egg_alt': Icons.egg_alt,
+    'opacity': Icons.opacity,
+    'grain': Icons.grain,
+    'soap': Icons.soap,
+    'local_laundry_service': Icons.local_laundry_service,
+    'cleaning_services': Icons.cleaning_services,
+    'inventory_2': Icons.inventory_2_outlined,
+    'restaurant': Icons.restaurant,
+    'shopping_basket': Icons.shopping_basket,
+  };
+
   static const Map<String, IconData> categoryDefaults = {
     'Makanan': Icons.restaurant,
     'Minuman': Icons.local_drink,
@@ -19,6 +40,15 @@ class ProductIcons {
 
   static IconData defaultFor(String? category) =>
       categoryDefaults[category] ?? fallback;
+
+  static IconData fromKey(String? key) => registry[key] ?? fallback;
+
+  static String keyOf(IconData icon) {
+    for (final entry in registry.entries) {
+      if (entry.value == icon) return entry.key;
+    }
+    return 'inventory_2';
+  }
 
   static const List<ProductIconPreset> presets = [
     ProductIconPreset('Mi', Icons.ramen_dining),

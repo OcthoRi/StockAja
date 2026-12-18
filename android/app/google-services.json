@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "321669800930",
+    "project_id": "stockaja",
+    "storage_bucket": "stockaja.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:321669800930:android:959995eacec480f3260fbb",
+        "android_client_info": {
+          "package_name": "com.stockaja.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBOIH4GOIGKOAYmMqxvMRHcDkVVs61nuss"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

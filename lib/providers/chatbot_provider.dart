@@ -63,11 +63,15 @@ class ChatbotProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _prepareData() async {
+    Future<void> _prepareData() async {
     final tasks = <Future<void>>[];
-    if (_productProvider.products.isEmpty) tasks.add(_productProvider.loadProducts());
-    if (_restockProvider.requests.isEmpty) tasks.add(_restockProvider.load());
-    if (_role == UserRole.manager || _reportProvider.reports.isEmpty) {
+    if (_productProvider.products.isEmpty) {
+      tasks.add(_productProvider.loadProducts());
+    }
+    if (_role != UserRole.kasir && _restockProvider.requests.isEmpty) {
+      tasks.add(_restockProvider.load());
+    }
+    if (_role == UserRole.manager) {
       tasks.add(_reportProvider.load());
     }
     await Future.wait(tasks);

@@ -8,6 +8,7 @@ import '../../core/utils/validators.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/common/app_logo.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 
 class _LoginColors {
   static const Color background = Color(0xFFF8FAFC);
@@ -382,8 +383,10 @@ class _LoginScreenState extends State<LoginScreen> {
                         const _BrandHeader(),
                         const SizedBox(height: 28),
                         buildFormCard(auth),
-                        const SizedBox(height: 24),
-                        buildDemoSection(auth),
+                        if (kDebugMode) ...[
+                          const SizedBox(height: 24),
+                          buildDemoSection(auth),
+                        ],
                         const SizedBox(height: 24),
                         const Text(
                           '${AppConstants.appName} v1.0',

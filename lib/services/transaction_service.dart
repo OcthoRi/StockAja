@@ -1,7 +1,12 @@
-import '../core/constants/app_constants.dart';
+import 'dart:math';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+
+import '../core/network/firebase_error.dart';
 import '../core/utils/date_formatter.dart';
 import '../models/cart_item_model.dart';
-import '../models/product_model.dart';
 import '../models/transaction_model.dart';
 
 class CheckoutException implements Exception {
@@ -11,72 +16,67 @@ class CheckoutException implements Exception {
 }
 
 class TransactionService {
-  final List<TransactionModel> _transactions = _buildSeed();
-  int _counter = 3;
+  static const String _idChars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-  static String _buildId(DateTime time, int number) =>
-      'TRX-${DateFormatter.compactStamp(time)}-${number.toString().padLeft(3, '0')}';
+  final FirebaseFirestore _db = FirebaseFirestore.instance;
+  final Random _random = Random();
 
-  static List<TransactionModel> _buildSeed() {
-    final now = DateTime.now();
-    return [
-      _seedTransaction(
-        3,
-        now.subtract(const Duration(minutes: 35)),
-        PaymentMethod.qris,
-        {0: 5, 5: 2},
-      ),
-      _seedTransaction(
-        2,
-        now.subtract(const Duration(hours: 1, minutes: 20)),
-        PaymentMethod.cash,
-        {2: 1, 3: 1},
-      ),
-      _seedTransaction(
-        1,
-        now.subtract(const Duration(hours: 2, minutes: 5)),
-        PaymentMethod.debit,
-        {8: 2, 9: 1},
-      ),
-    ];
+  CollectionReference<Map<String, dynamic>> get _transactions =>
+      _db.collection('transactions');
+
+  static int _int(Object? value) => (value as num).toInt();
+
+  String _newId(DateTime time) {
+    final suffix = List.generate(
+      4,
+      (_) => _idChars[_random.nextInt(_idChars.length)],
+    ).join();
+    return 'TRX-${DateFormatter.compactStamp(time)}-$suffix';
   }
 
-  static TransactionModel _seedTransaction(
-    int number,
-    DateTime time,
-    PaymentMethod method,
-    Map<int, int> lines,
-  ) {
-    final items = lines.entries.map((entry) {
-      final product = ProductModel.dummy[entry.key];
+  TransactionModel _fromMap(Map<String, dynamic> data) {
+    final rawItems = data['items'] as List<dynamic>? ?? const [];
+    final items = rawItems.map((raw) {
+      final item = raw as Map<String, dynamic>;
       return TransactionItemModel(
-        productId: product.id,
-        name: product.name,
-        price: product.price,
-        qty: entry.value,
+        productId: _int(item['productId']),
+        name: item['name'] as String,
+        price: _int(item['price']),
+        qty: _int(item['qty']),
       );
     }).toList();
-    final subtotal = items.fold<int>(0, (sum, item) => sum + item.subtotal);
-    final tax = (subtotal * AppConstants.taxRate).round();
-    final total = subtotal + tax;
-    final paid =
-        method == PaymentMethod.cash ? (total / 5000).ceil() * 5000 : total;
     return TransactionModel(
-      id: _buildId(time, number),
-      createdAt: time,
-      cashierName: 'Budi Santoso',
+      id: data['id'] as String,
+      createdAt: (data['createdAt'] as Timestamp).toDate(),
+      cashierName: data['cashierName'] as String? ?? '-',
       items: items,
-      subtotal: subtotal,
-      tax: tax,
-      total: total,
-      paymentMethod: method,
-      amountPaid: paid,
+      subtotal: _int(data['subtotal']),
+      tax: _int(data['tax']),
+      total: _int(data['total']),
+      paymentMethod: PaymentMethod.values.firstWhere(
+        (method) => method.name == data['paymentMethod'],
+        orElse: () => PaymentMethod.cash,
+      ),
+      amountPaid: _int(data['amountPaid']),
     );
   }
 
   Future<List<TransactionModel>> fetchAll() async {
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-    return List<TransactionModel>.unmodifiable(_transactions);
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return const [];
+    final snapshot = await _transactions.where('cashierId', isEqualTo: uid).get();
+    final list = snapshot.docs.map((doc) => _fromMap(doc.data())).toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return List<TransactionModel>.unmodifiable(list);
+  }
+
+  Future<List<TransactionModel>> fetchSince(DateTime since) async {
+    final snapshot = await _transactions
+        .where('createdAt', isGreaterThanOrEqualTo: Timestamp.fromDate(since))
+        .get();
+    final list = snapshot.docs.map((doc) => _fromMap(doc.data())).toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return List<TransactionModel>.unmodifiable(list);
   }
 
   Future<TransactionModel> create({
@@ -87,11 +87,43 @@ class TransactionService {
     required int amountPaid,
     required String cashierName,
   }) async {
-    await Future<void>.delayed(const Duration(milliseconds: 400));
-    _counter++;
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      throw const CheckoutException('Sesi berakhir. Silakan masuk kembali');
+    }
     final now = DateTime.now();
-    final transaction = TransactionModel(
-      id: _buildId(now, _counter),
+    final id = _newId(now);
+    final lines = items
+        .map(
+          (item) => {
+            'productId': item.product.id,
+            'name': item.product.name,
+            'price': item.product.price,
+            'qty': item.qty,
+          },
+        )
+        .toList();
+    final total = subtotal + tax;
+    try {
+      await _transactions.doc(id).set({
+        'id': id,
+        'createdAt': Timestamp.fromDate(now),
+        'cashierId': user.uid,
+        'cashierName': cashierName,
+        'items': lines,
+        'subtotal': subtotal,
+        'tax': tax,
+        'total': total,
+        'paymentMethod': method.name,
+        'amountPaid': amountPaid,
+      });
+    } on FirebaseException catch (error) {
+      throw CheckoutException(
+        'Transaksi gagal disimpan. ${firebaseMessage(error)}',
+      );
+    }
+    return TransactionModel(
+      id: id,
       createdAt: now,
       cashierName: cashierName,
       items: items
@@ -106,11 +138,9 @@ class TransactionService {
           .toList(),
       subtotal: subtotal,
       tax: tax,
-      total: subtotal + tax,
+      total: total,
       paymentMethod: method,
       amountPaid: amountPaid,
     );
-    _transactions.insert(0, transaction);
-    return transaction;
   }
 }
